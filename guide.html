@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>部署与使用说明 · 云拾</title>
+  <meta name="theme-color" content="#0c0a0a">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    .guide-shell { max-width: 900px; margin: 0 auto; padding: 34px 22px 80px; }
+    .guide-top { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:32px; }
+    .guide-top .brand { padding:0; }
+    .guide h1 { font-family: var(--serif); font-size: clamp(2rem,4.5vw,3rem); line-height:1.2; margin:22px 0 10px; letter-spacing:-.02em; }
+    .guide .lead { color: var(--muted); font-size:14px; line-height:1.85; margin:0 0 26px; }
+    .guide h2 { font-size:19px; margin:32px 0 10px; letter-spacing:-.01em; }
+    .guide h3 { font-size:15px; margin:20px 0 6px; }
+    .guide p, .guide li { color: var(--text-soft); font-size:13.5px; line-height:1.85; }
+    .guide p { margin:8px 0; }
+    .guide ul, .guide ol { margin:8px 0; padding-left:22px; }
+    .guide li { margin:4px 0; }
+    .guide code { font-family: var(--mono); font-size:12px; padding:2px 6px; border-radius:6px; background:rgba(255,255,255,.075); color:#ffc0b2; }
+    .guide pre { margin:12px 0; padding:15px 16px; border:1px solid var(--line); border-radius:14px; background:#0a0808; overflow:auto; }
+    .guide pre code { padding:0; background:transparent; color:#e8dcd2; font-size:12px; line-height:1.75; }
+    .guide .card { padding:20px; border:1px solid var(--line); border-radius:20px; background:var(--panel); margin:14px 0; }
+    .guide .card h3 { margin-top:0; }
+    .guide .tag { display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:7px; background:var(--accent-soft); color:#ffa091; font-size:10.5px; font-weight:700; letter-spacing:.04em; margin-right:6px; }
+    .guide .warn { border-color:rgba(255,197,110,.22); background:rgba(255,197,110,.06); }
+    .guide a { color:#ffa091; text-decoration:underline; text-underline-offset:3px; }
+    .toc { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 30px; }
+    .toc a { display:inline-flex; padding:7px 11px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.03); color:var(--text-soft); font-size:12px; text-decoration:none; }
+    .guide-table { width:100%; border-collapse:collapse; margin:12px 0; font-size:12.5px; }
+    .guide-table th, .guide-table td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+    .guide-table th { color:var(--muted); font-weight:600; }
+    .guide-footer { margin-top:40px; padding-top:18px; border-top:1px solid var(--line); color:var(--faint); font-size:11.5px; line-height:1.7; }
+    .to-app { display:inline-flex; align-items:center; gap:8px; min-height:42px; padding:0 16px; border-radius:12px; background:linear-gradient(135deg,#ff705b,#f33b31); color:#fff; font-weight:600; text-decoration:none; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="guide-shell guide">
+    <div class="guide-top">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="28" height="28" fill="none"><circle cx="24" cy="24" r="18" fill="currentColor" opacity=".16"/><circle cx="24" cy="24" r="14" fill="currentColor"/><circle cx="24" cy="24" r="4.5" fill="#170b0a"/></svg>
+        </span>
+        <span class="brand-text"><strong>云拾</strong><small>GUIDE</small></span>
+      </a>
+      <a class="to-app" href="./">返回应用</a>
+    </div>
+
+    <h1>部署与使用说明</h1>
+    <p class="lead">云拾本身是一个纯静态 PWA：只需要 HTML、CSS、JavaScript 与图标，放到任何 HTTPS 静态托管上都能安装。由于浏览器不能直接跨域请求网易云接口，它还需要一个很小的 API 网关来转发请求。网关不保存任务，也不存储账号。</p>
+
+    <div class="toc">
+      <a href="#local">本地一键运行</a>
+      <a href="#fullstack">Cloudflare 全栈部署</a>
+      <a href="#static">纯静态部署</a>
+      <a href="#quality">音质与 FLAC</a>
+      <a href="#account">账号与 Cookie</a>
+      <a href="#download">下载与标签</a>
+      <a href="#faq">常见问题</a>
+    </div>
+
+    <section id="local">
+      <h2>1. 本地一键运行</h2>
+      <p>需要 Node.js 18 或更高版本，不需要安装任何 npm 依赖。</p>
+      <pre><code># 在项目根目录
+node server.mjs
+
+# 打开
+http://localhost:8787</code></pre>
+      <p><code>server.mjs</code> 同时提供静态文件与 <code>/api</code> 网关，应用会自动识别同源 API，不需要手动填写地址。手机在同一局域网内预览时，用 <code>HOST=0.0.0.0 node server.mjs</code> 启动，然后访问电脑的局域网 IP；但 Service Worker 与 PWA 安装需要 HTTPS（localhost 除外）。</p>
+    </section>
+
+    <section id="fullstack">
+      <h2>2. Cloudflare Worker 全栈部署（推荐）</h2>
+      <p>项目根目录的 <code>wrangler.toml</code> 会把 <code>pwa/</code> 作为静态资源、Worker 作为 <code>/api/*</code> 接口一起部署。一次部署即可获得静态站点 + API 网关，并自动支持自定义域名 HTTPS。</p>
+      <pre><code>npm install -g wrangler
+wrangler login
+wrangler deploy</code></pre>
+      <p>部署完成后，访问 Wrangler 输出的 <code>https://&lt;name&gt;.&lt;subdomain&gt;.workers.dev</code>。应用会探测同源 <code>/api/health</code> 并自动连接。也可以把自定义域名绑定到 Worker。</p>
+      <div class="card">
+        <h3>只想单独部署 API？</h3>
+        <p>把 <code>wrangler.api.toml</code> 作为配置文件部署，Worker 只提供 API：<code>wrangler deploy -c wrangler.api.toml</code>。然后按下一节的方法部署静态前端，在「设置 → API 网关」填入 <code>https://你的-api.workers.dev</code>。</p>
+      </div>
+    </section>
+
+    <section id="static">
+      <h2>3. 纯静态部署</h2>
+      <p>把 <code>pwa/</code> 目录整体上传到 GitHub Pages、Cloudflare Pages、Netlify、Vercel 或其他 HTTPS 静态托管。路径全部是相对的，因此放在子路径（例如 <code>https://user.github.io/yunshi/</code>）也可以。</p>
+      <p>接着二选一配置 API 地址：</p>
+      <ol>
+        <li><strong>部署前配置：</strong>编辑 <code>pwa/config.js</code> 中的 <code>apiBase</code>，填入 API 网关地址。</li>
+        <li><strong>部署后配置：</strong>打开应用「设置 → API 网关」，填写地址并点击「测试并保存」。</li>
+      </ol>
+      <pre><code>// pwa/config.js
+window.YUNSHI_CONFIG = {
+  apiBase: 'https://yunshi-api.example.workers.dev',
+  defaultQuality: 'lossless',
+}</code></pre>
+      <p>没有 API 网关的纯静态托管也能打开和安装应用外壳，但搜索、解析与下载会提示先连接 API。不要使用来路不明的公共网关：导入 Cookie 后，网关会看到你的登录凭证。优先使用自己部署的 Worker / 服务器。</p>
+    </section>
+
+    <section id="quality">
+      <h2>4. 音质与 FLAC 规则</h2>
+      <table class="guide-table">
+        <thead><tr><th>选项</th><th>目标格式</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>标准 / 较高 / 极高</td><td>MP3</td><td>标准约 128 kbps、较高约 192 kbps、极高约 320 kbps。</td></tr>
+          <tr><td>无损</td><td>FLAC</td><td>CD 级无损。接口必须返回类型为 flac 的地址。</td></tr>
+          <tr><td>Hi-Res</td><td>FLAC</td><td>高解析度无损，需要账号具备对应权益。</td></tr>
+          <tr><td>超清母带</td><td>FLAC</td><td>母带级音质，可用性以网易云实际返回为准。</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>选择无损、Hi-Res、超清母带时，如果接口最终返回的是 MP3（例如没有会员权益、版权受限或未登录），任务会直接失败并说明原因，不会把 MP3 改名成 .flac。</li>
+        <li>如果接口返回试听片段（<code>freeTrialInfo</code>），任务同样不会把它当作完整歌曲保存。</li>
+        <li>歌曲可用的最高音质取决于你的网易云账号权益与歌曲本身，界面上的音质选项不代表每首歌都能取到该音质。</li>
+      </ul>
+    </section>
+
+    <section id="account">
+      <h2>5. 账号与 Cookie</h2>
+      <h3>扫码登录（推荐）</h3>
+      <p>在「设置 → 账号与会员」点击「扫码登录」，用网易云音乐 App 扫码并在手机上确认。二维码由网易云登录接口生成，不需要手动复制 Cookie。</p>
+      <h3>手动导入 Cookie</h3>
+      <ol>
+        <li>在电脑浏览器打开 <code>https://music.163.com</code> 并登录你的账号。</li>
+        <li>打开开发者工具（F12）→ Application / 存储 → Cookies → <code>https://music.163.com</code>。</li>
+        <li>找到 <code>MUSIC_U</code> 和 <code>__csrf</code>，按 <code>MUSIC_U=...; __csrf=...</code> 的格式拼好，粘贴到「手动导入 Cookie」文本框中。</li>
+        <li>点击「验证并导入」。如果提示无效，重新登录后再复制；Cookie 会过期。</li>
+      </ol>
+      <p>Cookie 会保存在当前浏览器的 <code>localStorage</code> 中，并在每次请求时随 POST 请求体发送到你配置的 API 网关；自带的网关只把它转发给网易云，不写入日志、不落盘。不要在公共设备上登录，也不要把 Cookie 发给他人。</p>
+    </section>
+
+    <section id="download">
+      <h2>6. 下载、标签与单独保存</h2>
+      <h3>批量下载</h3>
+      <p>歌单、专辑、艺人页面支持逐首勾选或全选后下载。艺人页面默认显示热门歌曲，点击「全部」可加载完整歌曲列表；在「全部」页点击「下载全部」会自动补齐未加载的歌曲。下载队列支持暂停、重试、取消、清除已完成，刷新页面后未完成任务会保留。</p>
+      <h3>内嵌标签</h3>
+      <ul>
+        <li><strong>MP3：</strong>重写 ID3v2.3，写入标题（TIT2）、艺人（TPE1）、专辑（TALB）、专辑艺人（TPE2）、年份（TYER）、音轨（TRCK）、碟号（TPOS）、歌词（USLT）与封面（APIC）。</li>
+        <li><strong>FLAC：</strong>重写 Vorbis Comment 与 PICTURE 元数据块，写入 TITLE、ARTIST、ALBUM、ALBUMARTIST、TRACKNUMBER、DATE、LYRICS 等字段，移除旧封面并嵌入新的正面封面，音频帧字节保持不变。</li>
+        <li>可以在设置中分别关闭内嵌封面、内嵌歌词，或开启「另存歌词文件」「另存封面文件」与「歌词包含翻译」。</li>
+        <li>其他容器（如接口返回 m4a 时）会保存原始音频，并在队列中提示可用单独保存的歌词/封面。</li>
+      </ul>
+      <h3>单独下载歌词与封面</h3>
+      <p>导航中的「歌词与封面」是独立工具：输入单曲链接/ID，或直接粘贴歌单、专辑、艺人链接，解析后勾选要保存的歌曲即可。歌曲列表中的歌词和图片小图标也可以快速单独保存。歌词保存为 <code>.lrc</code>，封面保留原始图片格式。</p>
+      <h3>保存位置</h3>
+      <p>默认通过浏览器下载。在 HTTPS 或 localhost 的 Chromium 桌面浏览器中，可以在设置里选择本地文件夹，文件会直接写入该文件夹，避免批量下载时逐个提示；页面刷新后需要重新选择文件夹。不支持该 API 的浏览器会自动回退到默认下载目录。</p>
+    </section>
+
+    <section id="faq">
+      <h2>7. 常见问题</h2>
+      <h3>提示 API 连接异常？</h3>
+      <p>确认 API 地址可访问、使用 HTTPS（在 HTTPS 页面里不能请求 HTTP API），并检查是否填成了控制台地址而不是 Worker/服务器地址。可以打开 <code>&lt;API 地址&gt;/health</code>，正常应返回 <code>{"ok":true,"service":"yunshi-api"}</code>。通用 NeteaseCloudMusicApi 没有这个路由，应用会自动改用一次搜索探测。</p>
+      <h3>为什么无损下载失败？</h3>
+      <p>常见原因是当前账号未登录、SVIP 权益不足、歌曲下架或版权受限，接口返回了 MP3 或试听片段。到「设置」确认登录状态，或换一首歌/换较低音质再试。</p>
+      <h3>部分无损歌曲提示“音频文件请求失败”？</h3>
+      <p>有些 FLAC 文件由不返回 CORS 头的网易云 CDN 节点提供，浏览器不能直接读取。应用会自动改用同一签名路径的备用 CDN 节点，仍失败时再通过你配置的 API 网关 <code>/audio</code> 路由流式中转，然后继续写入元数据，不需要手动处理。如果仍然失败，请确认 API 网关已更新到当前版本（包含 <code>/audio</code> 路由），或稍后重试，因为音频链接可能已过期。队列中的「备用 CDN」「API 中转」标记会显示实际使用的线路。</p>
+      <h3>批量下载只弹出了第一个文件？</h3>
+      <p>浏览器会拦截连续下载，请在地址栏附近的提示中允许本站点下载多个文件，或在支持的浏览器里改用「选择下载文件夹」。</p>
+      <h3>安装到手机</h3>
+      <p>iPhone 用 Safari 打开后选择「分享 → 添加到主屏幕」；Android 用 Chrome / Edge 菜单中的「安装应用 / 添加到主屏幕」。PWA 安装需要 HTTPS。</p>
+      <h3>可以部署到自己的服务器吗？</h3>
+      <p>可以。把 <code>node server.mjs</code> 用 systemd / PM2 常驻，前面放 Nginx 或 Caddy 做 HTTPS 反向代理即可；此时静态页面与 API 同源，不需要单独部署 Worker。</p>
+    </section>
+
+    <div class="guide-footer">
+      <p>请仅下载你有权保存的音乐。会员权益、歌曲可用性与音质以网易云音乐官方为准；本项目与网易云音乐官方无关，不提供绕过版权保护的功能。</p>
+      <p><a href="./">返回云拾应用</a></p>
+    </div>
+  </div>
+</body>
+</html>

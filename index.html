@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>云拾 · 网易云音乐搜索与下载</title>
+  <meta name="description" content="云拾是一个可安装的网易云音乐 PWA：搜索并解析单曲、歌单、专辑、艺人，按音质批量下载，并将封面、歌词与曲目信息写入音频文件。">
+  <meta name="theme-color" content="#0c0a0a">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="云拾">
+  <meta name="application-name" content="云拾">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#view">跳到主要内容</a>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="#/search" aria-label="云拾首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="28" height="28" fill="none">
+            <circle cx="24" cy="24" r="18" fill="currentColor" opacity=".16"/>
+            <circle cx="24" cy="24" r="14" fill="currentColor"/>
+            <circle cx="24" cy="24" r="4.5" fill="#170b0a"/>
+            <path d="M24 10a14 14 0 0 1 14 14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".45"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>云拾</strong>
+          <small>NETEASE · PWA</small>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="页面">
+        <a class="nav-item" data-nav="search" href="#/search">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>搜索与解析</span>
+        </a>
+        <a class="nav-item" data-nav="tool" href="#/tool">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14"/><path d="M5 11h10"/><path d="M5 16h7"/><path d="M17 13v7"/><path d="M17 13l4-1v7"/><circle cx="15" cy="20" r="2"/><circle cx="21" cy="19" r="2"/></svg>
+          <span>歌词与封面</span>
+        </a>
+        <a class="nav-item" data-nav="queue" href="#/queue">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/><path d="m17 15 4 3-4 3z"/></svg>
+          <span>下载队列</span>
+          <span class="nav-badge" id="nav-queue-badge" hidden>0</span>
+        </a>
+        <a class="nav-item" data-nav="settings" href="#/settings">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9"/><circle cx="16" cy="7" r="2.5"/><path d="M20 17h-9"/><circle cx="8" cy="17" r="2.5"/></svg>
+          <span>设置</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="sidebar-card" id="sidebar-account"></div>
+
+      <div class="sidebar-status" id="sidebar-status">
+        <span class="status-dot"></span>
+        <span>正在检测 API…</span>
+      </div>
+
+      <button class="btn btn-ghost btn-block sidebar-install" id="install-btn" type="button" hidden>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        安装到设备
+      </button>
+      <p class="sidebar-foot">请仅下载你有权保存的音乐。<br>与网易云音乐官方无关。</p>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <form class="searchbox" id="search-form" role="search" autocomplete="off">
+          <svg class="searchbox-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search-input" name="q" type="search" enterkeyhint="search" spellcheck="false" placeholder="搜索歌曲、歌手、专辑，或粘贴网易云链接" aria-label="搜索或粘贴网易云链接">
+          <button class="searchbox-clear" id="search-clear" type="button" aria-label="清空搜索" hidden>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+          <button class="searchbox-submit" type="submit">
+            <span>搜索</span>
+          </button>
+        </form>
+
+        <div class="topbar-tools">
+          <label class="quality-pick" title="下载音质">
+            <span class="quality-pick-label">音质</span>
+            <select id="header-quality" data-quality-select aria-label="全局下载音质"></select>
+          </label>
+          <a class="topbar-account" id="header-account" href="#/settings" aria-label="账号与登录"></a>
+        </div>
+      </header>
+
+      <main id="view" class="view" tabindex="-1">
+        <div class="boot-splash">
+          <span class="spinner" aria-hidden="true"></span>
+          <p>正在唤醒云拾…</p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" aria-label="底部导航">
+    <a class="bottom-item" data-nav="search" href="#/search">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>搜索</span>
+    </a>
+    <a class="bottom-item" data-nav="tool" href="#/tool">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14"/><path d="M5 11h10"/><path d="M5 16h7"/><path d="M17 13v7"/><path d="M17 13l4-1v7"/><circle cx="15" cy="20" r="2"/><circle cx="21" cy="19" r="2"/></svg>
+      <span>歌词封面</span>
+    </a>
+    <a class="bottom-item" data-nav="queue" href="#/queue">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/><path d="m17 15 4 3-4 3z"/></svg>
+      <span>队列</span>
+      <span class="bottom-badge" id="bottom-queue-badge" hidden>0</span>
+    </a>
+    <a class="bottom-item" data-nav="settings" href="#/settings">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9"/><circle cx="16" cy="7" r="2.5"/><path d="M20 17h-9"/><circle cx="8" cy="17" r="2.5"/></svg>
+      <span>设置</span>
+    </a>
+  </nav>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+  <div id="modal-root"></div>
+
+  <noscript>
+    <div class="noscript">云拾需要启用 JavaScript 才能搜索和下载音乐。</div>
+  </noscript>
+
+  <script src="./config.js"></script>
+  <script src="./vendor/qrcode.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

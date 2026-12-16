@@ -1,0 +1,44 @@
+{
+  "id": "./",
+  "name": "云拾 · 网易云音乐搜索与下载",
+  "short_name": "云拾",
+  "description": "搜索并解析网易云音乐的单曲、歌单、专辑与艺人，选择音质批量下载，把封面、歌词与曲目信息写入音频文件。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "theme_color": "#0c0a0a",
+  "background_color": "#0c0a0a",
+  "categories": ["music", "utilities"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "搜索与解析",
+      "short_name": "搜索",
+      "description": "搜索歌曲或解析网易云链接",
+      "url": "./#/search",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "下载队列",
+      "short_name": "队列",
+      "description": "查看正在下载和已完成的任务",
+      "url": "./#/queue",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "歌词与封面",
+      "short_name": "歌词封面",
+      "description": "单独下载歌词与封面",
+      "url": "./#/tool",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
