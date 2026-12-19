@@ -298,6 +298,54 @@ export class NcmClient {
     return this._request('/lyric/new', { id: String(id) }, { signal, timeout: 15000 })
   }
 
+  async comments(id, { limit = 20, offset = 0, before = 0 } = {}, signal) {
+    const data = await this._request(
+      '/comment/music',
+      { id: String(id), limit, offset, before },
+      { signal, timeout: 15000 },
+    )
+    if (Number(data.code) !== 200) throw new ApiError(messageFrom(data, '获取评论失败'), { code: data.code })
+    return {
+      hotComments: data.hotComments || [],
+      comments: data.comments || [],
+      total: Number(data.total || 0),
+      more: Boolean(data.more),
+      moreHot: Boolean(data.moreHot),
+      topComments: data.topComments || [],
+      raw: data,
+    }
+  }
+
+  async hotComments(id, { limit = 20, offset = 0 } = {}, signal) {
+    const data = await this._request(
+      '/comment/hot',
+      { id: String(id), limit, offset },
+      { signal, timeout: 15000 },
+    )
+    if (Number(data.code) !== 200) throw new ApiError(messageFrom(data, '获取热门评论失败'), { code: data.code })
+    return {
+      hotComments: data.hotComments || [],
+      total: Number(data.total || 0),
+      hasMore: Boolean(data.hasMore),
+      raw: data,
+    }
+  }
+
+  async postComment(id, content, signal) {
+    const data = await this._request(
+      '/comment',
+      { t: 1, type: 0, id: String(id), content: String(content) },
+      { signal, timeout: 20000 },
+    )
+    if (Number(data.code) !== 200) {
+      const code = Number(data.code)
+      if (code === 301) throw new ApiError('发布评论失败：登录状态无效，或网易云要求额外验证。', { code })
+      if (code === 250) throw new ApiError('发布评论失败：该账号暂时被限制发布评论。', { code })
+      throw new ApiError(messageFrom(data, `发布评论失败（code ${code || '未知'}）`), { code })
+    }
+    return data
+  }
+
   async account(signal) {
     const data = await this._request('/user/account', {}, { signal, timeout: 15000 })
     const nested = data.data && typeof data.data === 'object' ? data.data : null
@@ -366,7 +414,7 @@ export class NcmClient {
     }
 
     if (info.freeTrialInfo) {
-      throw new ApiError('该歌曲当前只能获取试听片段，未下载。请确认账号会员状态与歌曲版权。')
+      throw new ApiError('该歌曲当前只能获取试听片段，已取消本次操作。请确认账号会员状态与歌曲版权。')
     }
 
     let format = String(info.type || formatFromUrl(info.url) || '').toLowerCase()
@@ -376,7 +424,7 @@ export class NcmClient {
     if (LOSSLESS_LEVELS.has(requested.id) && format !== 'flac') {
       throw new ApiError(
         `所选「${requested.label}」音质未返回 FLAC（接口返回 ${format.toUpperCase() || '未知格式'}）。` +
-          '请确认账号已登录且具备对应会员权益；本次未下载，以免得到假无损文件。',
+          '请确认账号已登录且具备对应会员权益；已取消本次操作，以免得到假无损文件。',
       )
     }
 
@@ -395,7 +443,7 @@ export class NcmClient {
 
   _unavailableMessage(data, quality) {
     const code = Number(data?.code || 0)
-    if (code === 301) return '登录状态无效或已过期，请重新登录后再下载。'
+    if (code === 301) return '登录状态无效或已过期，请重新登录后再试。'
     return `暂无可用音源（${quality.label}）。可能是会员权益不足、歌曲下架或版权限制。`
   }
 }

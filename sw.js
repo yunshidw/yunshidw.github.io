@@ -1,6 +1,6 @@
 /* 云拾 service worker — offline app shell only. API, audio and cover requests
  * are never cached here; audio can be very large and API responses are private. */
-const VERSION = 'yunshi-v1.0.1'
+const VERSION = 'yunshi-v1.1.0'
 const SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const SHELL = [
   './guide.html',
   './js/app.js',
   './js/api.js',
+  './js/player.js',
   './js/queue.js',
   './js/tags.js',
   './js/util.js',

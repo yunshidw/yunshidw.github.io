@@ -25,6 +25,7 @@ import {
 } from './util.js'
 import { NcmClient, ApiError, vipLabel } from './api.js'
 import { DownloadManager } from './queue.js'
+import { Player } from './player.js'
 import { saveFileSmart } from './files.js'
 
 const CONFIG = window.YUNSHI_CONFIG || {}
@@ -77,6 +78,7 @@ function loadSettings() {
   const defaults = {
     apiBase: normalizeBaseUrl(CONFIG.apiBase || ''),
     quality: QUALITIES.some((quality) => quality.id === CONFIG.defaultQuality) ? CONFIG.defaultQuality : 'lossless',
+    playbackQuality: 'exhigh',
     concurrency: 2,
     embedMeta: true,
     embedCover: true,
@@ -91,6 +93,7 @@ function loadSettings() {
   const settings = { ...defaults, ...saved }
   settings.apiBase = normalizeBaseUrl(settings.apiBase || defaults.apiBase)
   if (!QUALITIES.some((quality) => quality.id === settings.quality)) settings.quality = defaults.quality
+  if (!QUALITIES.some((quality) => quality.id === settings.playbackQuality)) settings.playbackQuality = defaults.playbackQuality
   settings.concurrency = clamp(Number(settings.concurrency) || 2, 1, 4)
   if (!settings.filenameTemplate) settings.filenameTemplate = DEFAULT_TEMPLATE
   if (settings.saveMode !== 'folder') settings.saveMode = 'browser'
@@ -158,6 +161,7 @@ function songRowHtml(song, { selectable = false, checked = false, showAlbum = tr
     ${showAlbum ? `<div class="song-album">${albumLink}</div>` : ''}
     <div class="song-duration">${song.duration ? fmtDuration(song.duration) : ''}</div>
     <div class="song-actions">
+      <button class="icon-btn play" type="button" data-action="play-song" data-id="${esc(song.id)}" title="在线播放" aria-label="在线播放《${esc(song.name)}》">${icon('play', 15)}</button>
       <button class="btn btn-soft btn-sm" type="button" data-action="download-song" data-id="${esc(song.id)}" title="按当前音质下载这首歌">
         ${icon('download', 15)}<span class="btn-label">下载</span>
       </button>
@@ -299,6 +303,20 @@ class App {
     this.manager.addEventListener('change', () => this.onQueueChange())
     this.manager.addEventListener('progress', (event) => this.onTaskProgress(event.detail.task))
     this.queueRenderQueued = false
+
+    this.player = new Player({
+      root: document.getElementById('player-root'),
+      getClient: () => this.client,
+      getSettings: () => this.state.settings,
+      getAccount: () => this.state.account,
+      setPlaybackQuality: (value) => this.setPlaybackQuality(value),
+      onRequireLogin: () => {
+        this.player.closeOverlay()
+        this.toast('登录网易云账号后才能发布评论。', 'info')
+        if (location.hash !== '#/settings') location.hash = '#/settings'
+      },
+      toast: (message, type, duration) => this.toast(message, type, duration),
+    })
   }
 
   emptyTool() {
@@ -665,6 +683,16 @@ class App {
     }
     const route = parseHash(location.hash)
     this.state.route = route
+    if (this.player?.overlayOpen) {
+      const changed =
+        !previous ||
+        previous.name !== route.name ||
+        previous.type !== route.type ||
+        previous.id !== route.id ||
+        previous.q !== route.q ||
+        previous.page !== route.page
+      if (changed) this.player.closeOverlay()
+    }
     const navName = route.name === 'entity' ? 'search' : route.name
     document.querySelectorAll('[data-nav]').forEach((item) => {
       const active = item.dataset.nav === navName
@@ -847,6 +875,22 @@ class App {
 
   getSongFromCache(id) {
     return this.cache?.get(String(id)) || null
+  }
+
+  getPlaybackQueue(id) {
+    const route = this.state.route
+    let list = []
+    if (route?.name === 'entity') list = this.getEntityTracks()
+    else if (route?.name === 'search') list = this.state.search.data?.songs || []
+    let index = list.findIndex((song) => String(song.id) === String(id))
+    if (index < 0) {
+      const song = this.getSongFromCache(id)
+      if (song) {
+        list = [song, ...list]
+        index = 0
+      }
+    }
+    return { list, index }
   }
 
   renderDiscover() {
@@ -1210,6 +1254,7 @@ class App {
                 ${feeBadges(song) ? `<span class="pill gold">${feeBadges(song)} 可能需要会员</span>` : ''}
               </div>
               <div class="entity-actions">
+                <button class="btn btn-lg" type="button" data-action="play-all" data-scope="single">${icon('play', 17)} 在线播放</button>
                 <button class="btn btn-primary btn-lg" type="button" data-action="download-song" data-id="${esc(song.id)}">${icon('download', 17)} 下载这首歌</button>
                 ${qualitySelect}
                 <button class="btn btn-lg" type="button" data-action="entity-to-tool" data-scope="single">${icon('lyric', 17)} 歌词 / 封面</button>
@@ -1243,17 +1288,17 @@ class App {
         .slice(0, 3)
         .map((tag) => `<span class="pill"># ${esc(tag)}</span>`)
         .join('')}`
-      actions = `<button class="btn btn-primary btn-lg" type="button" data-action="download-all">${icon('download', 17)} 下载全部（${tracks.length} 首）</button>${qualitySelect}`
+      actions = `<button class="btn btn-lg" type="button" data-action="play-all">${icon('play', 17)} 播放全部</button><button class="btn btn-primary btn-lg" type="button" data-action="download-all">${icon('download', 17)} 下载全部（${tracks.length} 首）</button>${qualitySelect}`
     } else if (entity.type === 'album') {
       subtitle = `<span>${esc(data.artist || '未知艺人')}</span>${data.publishTime ? `<span class="dot">·</span><span>${esc(fmtDate(data.publishTime))}</span>` : ''}`
       stats = `<span class="pill">${icon('music', 13)} ${fmtCount(data.trackCount || tracks.length)} 首</span>${data.company ? `<span class="pill">${esc(data.company)}</span>` : ''}`
-      actions = `<button class="btn btn-primary btn-lg" type="button" data-action="download-all">${icon('download', 17)} 下载全部（${tracks.length} 首）</button>${qualitySelect}`
+      actions = `<button class="btn btn-lg" type="button" data-action="play-all">${icon('play', 17)} 播放全部</button><button class="btn btn-primary btn-lg" type="button" data-action="download-all">${icon('download', 17)} 下载全部（${tracks.length} 首）</button>${qualitySelect}`
     } else if (isArtist) {
       const alias = data.alias?.length ? `（${data.alias.slice(0, 2).join(' / ')}）` : ''
       subtitle = `<span>${esc(alias || '网易云音乐艺人')}</span>`
       stats = `<span class="pill">${icon('music', 13)} ${fmtCount(data.musicSize)} 首歌曲</span><span class="pill">${icon('album', 13)} ${fmtCount(data.albumSize)} 张专辑</span>`
       const count = entity.artistMode === 'all' ? entity.artistTotal || data.musicSize : data.hotSongs.length
-      actions = `<button class="btn btn-primary btn-lg" type="button" data-action="download-all">${icon('download', 17)} 下载全部（${entity.artistMode === 'all' ? `共 ${count} 首` : `热门 ${count} 首`}）</button>${qualitySelect}`
+      actions = `<button class="btn btn-lg" type="button" data-action="play-all">${icon('play', 17)} 播放全部</button><button class="btn btn-primary btn-lg" type="button" data-action="download-all">${icon('download', 17)} 下载全部（${entity.artistMode === 'all' ? `共 ${count} 首` : `热门 ${count} 首`}）</button>${qualitySelect}`
       tabsHtml = `<div class="entity-tabs">
         <button class="tab ${entity.artistMode === 'hot' ? 'active' : ''}" type="button" data-action="artist-mode" data-mode="hot">${icon('sparkle', 15)} 热门 ${data.hotSongs.length} 首</button>
         <button class="tab ${entity.artistMode === 'all' ? 'active' : ''}" type="button" data-action="artist-mode" data-mode="all">${icon('music', 15)} 全部 ${fmtCount(entity.artistAll?.length && entity.artistAll.length >= entity.artistTotal ? entity.artistTotal : data.musicSize)} 首${entity.artistLoading ? ' <span class="spinner sm"></span>' : ''}</button>
@@ -2097,9 +2142,11 @@ class App {
           </div>
           <div class="login-actions">
             <button class="btn" type="button" data-action="account-refresh">${icon('retry', 15)} 刷新状态</button>
+            <button class="btn" type="button" data-action="copy-cookie" title="复制登录信息，发送到另一台设备的云拾中导入">${icon('link', 15)} 复制登录信息</button>
             <button class="btn btn-danger" type="button" data-action="logout">${icon('logout', 15)} 退出登录</button>
           </div>
-        </div>`
+        </div>
+        <div class="security-note">${icon('info', 16)}<span>在手机上使用？可以点击「复制登录信息」，把它发送到手机，然后在手机端「设置 → 账号与会员 → 手动导入 Cookie」中粘贴。复制的内容等同于登录凭证，请只发送到你自己的设备，并在导入后删除聊天记录。</span></div>`
       : `<div class="login-card">
           <span class="login-avatar">${avatarHtml(null, 'lg')}</span>
           <div class="login-text">
@@ -2178,7 +2225,14 @@ class App {
             </div>
           </div>
           <div class="quality-options">${qualityOptions}</div>
-          <div class="notice info" style="margin-top:14px">${icon('shield', 17)}<div><strong>无损及以上只保存真正的 FLAC</strong><p>若接口为无损、Hi-Res 或超清母带请求返回 MP3，任务会被标记为失败，不会生成后缀为 .flac 的假无损文件。</p></div></div>
+          <div class="field" style="margin-top:16px">
+            <label for="playback-quality">在线播放音质</label>
+            <select id="playback-quality" class="select" data-playback-quality>
+              ${QUALITIES.map((quality) => `<option value="${quality.id}" ${quality.id === s.playbackQuality ? 'selected' : ''}>${esc(quality.label)}${LOSSLESS_LEVELS.has(quality.id) ? ' · FLAC' : ''}（${esc(quality.detail)}）</option>`).join('')}
+            </select>
+            <span class="hint">仅影响在线听歌，不影响下载。默认「极高」兼容性最好；选择无损及以上时，若接口只返回 MP3 或浏览器无法解码 FLAC，会明确提示失败，不会静默降级。实际音质仍受会员权益、版权和音源限制。</span>
+          </div>
+          <div class="notice info" style="margin-top:14px">${icon('shield', 17)}<div><strong>无损及以上只保存真正的 FLAC</strong><p>若接口为无损、Hi-Res 或超清母带请求返回 MP3，任务会被标记为失败，不会生成后缀为 .flac 的假无损文件。在线播放使用同样严格的音质校验。</p></div></div>
         </section>
 
         <section class="settings-card wide">
@@ -2242,7 +2296,8 @@ class App {
             </div>
           </div>
           <div class="about-text">
-            <p>云拾使用你配置的 API 网关调用网易云音乐网页接口，并在浏览器本地完成音频下载、标签写入与文件保存。服务端不保存任务，音频也不会经过 API 网关。</p>
+            <p>云拾使用你配置的 API 网关调用网易云音乐网页接口，并在浏览器本地完成在线播放、同步歌词、评论查看与发布、音频下载、标签写入和文件保存。服务端不保存任务，音频也不会经过 API 网关。</p>
+            <p>在线播放的音质以接口实际返回为准：会员权益、版权和音源决定可用音质，浏览器是否支持 FLAC 解码也会影响无损播放。发布评论必须登录网易云账号，并可能受到网易云风控或账号限制。</p>
             <p><strong>请仅下载你有权保存的音乐。</strong>会员权益、可下载音质与曲目可用性以网易云音乐官方为准；本项目与网易云音乐官方无关，也不提供绕过版权保护的功能。</p>
           </div>
           <dl class="kv" style="margin-top:14px">
@@ -2262,6 +2317,15 @@ class App {
     this.syncQualityControls()
     const preview = document.getElementById('filename-preview')
     if (preview) preview.textContent = filenameFromTemplate(this.state.settings.filenameTemplate, EXAMPLE_SONG, 'flac')
+  }
+
+  setPlaybackQuality(value) {
+    if (!QUALITIES.some((quality) => quality.id === value)) return
+    this.state.settings.playbackQuality = value
+    this.persistSettings()
+    document.querySelectorAll('[data-playback-quality]').forEach((select) => {
+      select.value = value
+    })
   }
 
   setSetting(key, value) {
@@ -2486,6 +2550,30 @@ class App {
           if (song) this.queueSongs([song])
           break
         }
+        case 'play-song': {
+          const { list, index } = this.getPlaybackQueue(element.dataset.id)
+          if (!list.length) {
+            this.toast('找不到可播放的歌曲，请刷新页面后重试。', 'info')
+            break
+          }
+          this.player.play(list, index)
+          break
+        }
+        case 'play-all': {
+          let songs = []
+          if (element.dataset.scope === 'single') {
+            const entity = this.state.entity
+            songs = entity?.data ? [entity.data] : []
+          } else if (this.state.route?.name === 'entity') {
+            songs = this.getEntityTracks()
+          }
+          if (!songs.length) {
+            this.toast('当前没有可播放的歌曲。', 'info')
+            break
+          }
+          this.player.play(songs, 0)
+          break
+        }
         case 'save-lyric':
           await this.quickSaveLyric(element.dataset.id)
           break
@@ -2579,6 +2667,45 @@ class App {
               element.innerHTML = original
             }
           }
+          break
+        }
+        case 'copy-cookie': {
+          if (!this.state.cookie) {
+            this.toast('当前没有可复制的登录信息。', 'info')
+            break
+          }
+          let copied = false
+          try {
+            if (navigator.clipboard?.writeText) {
+              await navigator.clipboard.writeText(this.state.cookie)
+              copied = true
+            }
+          } catch {
+            copied = false
+          }
+          if (!copied) {
+            const area = document.createElement('textarea')
+            area.value = this.state.cookie
+            area.setAttribute('readonly', '')
+            area.style.position = 'fixed'
+            area.style.left = '-9999px'
+            area.style.opacity = '0'
+            document.body.appendChild(area)
+            area.select()
+            try {
+              copied = document.execCommand('copy')
+            } catch {
+              copied = false
+            }
+            area.remove()
+          }
+          this.toast(
+            copied
+              ? '登录信息已复制。请只发送到你自己的设备，在手机端「手动导入 Cookie」中粘贴，导入后删除聊天记录。'
+              : '复制失败，请检查浏览器剪贴板权限后重试。',
+            copied ? 'success' : 'error',
+            7000,
+          )
           break
         }
         case 'logout':
@@ -2713,6 +2840,10 @@ class App {
       this.setQuality(target.value)
       return
     }
+    if (target.matches('[data-playback-quality]')) {
+      this.setPlaybackQuality(target.value)
+      return
+    }
     if (target.matches('[data-setting]')) {
       this.setSetting(target.dataset.setting, target.checked)
       return
@@ -2771,6 +2902,10 @@ class App {
   handleKeydown(event) {
     if (event.key === 'Escape' && this.state.modalOpen) {
       this.closeModal()
+      return
+    }
+    if (event.key === 'Escape' && this.player?.overlayOpen) {
+      this.player.closeOverlay()
       return
     }
     const target = event.target
