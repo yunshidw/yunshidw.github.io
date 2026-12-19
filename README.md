@@ -3,6 +3,7 @@
 
 [点击访问](https://yunshidw.github.io/)
 
+> 本项目借助DeepSeek-V4.1-Flash开发
 
 - **纯静态**：本目录只有 HTML、CSS、JavaScript、图标和 manifest，不需要安装依赖，也不需要构建。
 - **可安装**：带 manifest、Service Worker 与图标，可安装到桌面/手机，并离线打开应用外壳。
