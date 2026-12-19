@@ -168,7 +168,7 @@ window.YUNSHI_CONFIG = {
       <p>在「正在播放 → 评论」中可以查看热门评论、最新评论，并点击「加载更多评论」。发布评论需要登录网易云账号；未登录时只显示登录提示。发布是否成功还受网易云风控、账号状态影响，如果接口拒绝，页面会显示错误原因。请遵守社区规范，不要发布垃圾或违规内容。</p>
       <div class="card">
         <h3>需要更新 API 网关</h3>
-        <p>在线播放使用已有的 <code>/song/download/url/v1</code>、<code>/song/url/v1</code> 与 <code>/lyric/new</code> 路由；评论功能新增了 <code>/comment/music</code> 与 <code>/comment</code> 路由。请把 API 网关更新到 v1.1.0 或更高版本（重新部署 <code>yunshi-api-worker-1.1.0.js</code>、<code>server.mjs</code> 或 Render 部署包）。旧版网关仍可播放和显示歌词，但评论会提示接口不存在。</p>
+        <p>在线播放使用已有的 <code>/song/download/url/v1</code>、<code>/song/url/v1</code> 与 <code>/lyric/new</code> 路由；评论功能新增了 <code>/comment/music</code> 与 <code>/comment</code> 路由。请把 API 网关更新到 v1.2.0 或更高版本（重新部署 <code>yunshi-api-worker-1.2.0.js</code>、<code>server.mjs</code> 或 Render 部署包）。旧版网关仍可播放和显示歌词，但评论会提示接口不存在。</p>
       </div>
     </section>
 

@@ -179,8 +179,10 @@ export class Player {
     this.seekingTime = null
     this.lyric = { loading: false, error: '', lines: [], timed: false }
     this.commentState = this.emptyCommentState(null)
-    this.mediaSessionReady = false
     this.lastLyricIndex = -1
+    // Register before the first track loads so headphone/lockscreen buttons
+    // already reach this player once the browser starts a media session.
+    this.initMediaSession()
 
     this.root.innerHTML = `
       <div class="player-bar" id="player-bar" hidden></div>
@@ -228,6 +230,7 @@ export class Player {
       this.loading = false
       this.playing = true
       this.updatePlayButtons()
+      this.updateMediaSessionState()
     })
     this.audio.addEventListener('ended', () => this.next({ auto: true }))
     this.audio.addEventListener('error', () => this.handleAudioError())
@@ -282,6 +285,7 @@ export class Player {
     this.current = song
     this.info = null
     this.error = ''
+    this.setMediaSession(song)
     this.loading = true
     this.playing = false
     this.resumeAt = resumeAt
@@ -324,7 +328,6 @@ export class Player {
       this.loading = false
       this.playing = !this.audio.paused
       this.error = ''
-      this.setMediaSession(song)
       this.renderBar()
       if (this.overlayOpen) this.renderOverlay()
     } catch (error) {
@@ -369,30 +372,36 @@ export class Player {
     }
     this.loading = false
     this.playing = false
+    this.updateMediaSessionState()
     if (this.overlayOpen) this.renderOverlay()
     this.renderBar()
     this.toast(`播放失败：${this.error}`, 'error', 6000)
   }
 
-  togglePlay() {
+  /** Start or resume playback. Used by the UI button and media-key "play". */
+  resumePlayback() {
     if (!this.current) return
     if (this.loading) return
     if (!this.audio.getAttribute('src')) {
       this.loadAndPlay()
       return
     }
-    if (this.audio.paused) {
-      this.audio.play().catch((error) => {
-        if (error?.name === 'AbortError') return
-        const message = this.friendlyError(error)
-        this.error = message
-        this.renderBar()
-        if (this.overlayOpen) this.renderOverlay()
-        this.toast(`播放失败：${message}`, 'error', 6000)
-      })
-    } else {
-      this.audio.pause()
-    }
+    if (!this.audio.paused && !this.audio.ended) return
+    this.audio.play().catch((error) => {
+      if (error?.name === 'AbortError') return
+      const message = this.friendlyError(error)
+      this.error = message
+      this.renderBar()
+      if (this.overlayOpen) this.renderOverlay()
+      this.toast(`播放失败：${message}`, 'error', 6000)
+    })
+  }
+
+  togglePlay() {
+    if (!this.current) return
+    if (this.loading) return
+    if (this.audio.paused) this.resumePlayback()
+    else this.audio.pause()
   }
 
   prev() {
@@ -457,6 +466,7 @@ export class Player {
     this.playing = false
     this.error = ''
     this.overlayOpen = false
+    this.clearMediaSession()
     this.closeOverlay()
     this.renderBar()
   }
@@ -915,11 +925,52 @@ export class Player {
       slider.max = String(duration || 1)
       if (document.activeElement !== slider || this.seeking) slider.value = String(time)
     }
+    this.updateMediaSessionPosition(time)
   }
 
   // -----------------------------------------------------------------------
   // Media Session
   // -----------------------------------------------------------------------
+
+  /**
+   * Register action handlers before any song is loaded. Bluetooth headsets and
+   * system media keys deliver play/pause/next/previous as Media Session
+   * actions, so the handlers must be explicit (a "play" action must never
+   * toggle into pause) and must exist even if the user presses a headset
+   * button before the first song starts.
+   */
+  initMediaSession() {
+    if (!('mediaSession' in navigator)) return
+    const session = navigator.mediaSession
+    const set = (action, handler) => {
+      try {
+        session.setActionHandler(action, handler)
+      } catch {
+        // Browsers ignore actions they do not support.
+      }
+    }
+    set('play', () => this.resumePlayback())
+    set('pause', () => {
+      if (this.audio.getAttribute('src')) this.audio.pause()
+    })
+    set('stop', () => {
+      if (this.current) this.audio.pause()
+    })
+    set('previoustrack', () => this.prev())
+    set('nexttrack', () => this.next())
+    set('seekbackward', (details) => {
+      const offset = Number(details?.seekOffset) || 10
+      this.seek((Number(this.audio.currentTime) || 0) - offset)
+    })
+    set('seekforward', (details) => {
+      const offset = Number(details?.seekOffset) || 10
+      this.seek((Number(this.audio.currentTime) || 0) + offset)
+    })
+    set('seekto', (details) => {
+      if (details?.seekTime != null) this.seek(details.seekTime)
+    })
+  }
+
   setMediaSession(song) {
     if (!('mediaSession' in navigator)) return
     try {
@@ -932,26 +983,53 @@ export class Player {
           artwork: cover ? [{ src: cover, sizes: '512x512', type: 'image/jpeg' }] : [],
         })
       }
-      if (!this.mediaSessionReady) {
-        this.mediaSessionReady = true
-        try { navigator.mediaSession.setActionHandler('play', () => this.togglePlay()) } catch {}
-        try { navigator.mediaSession.setActionHandler('pause', () => this.audio.pause()) } catch {}
-        try { navigator.mediaSession.setActionHandler('previoustrack', () => this.prev()) } catch {}
-        try { navigator.mediaSession.setActionHandler('nexttrack', () => this.next()) } catch {}
-        try { navigator.mediaSession.setActionHandler('seekto', (details) => { if (details.seekTime != null) this.seek(details.seekTime) }) } catch {}
-      }
       this.updateMediaSessionState()
     } catch {
       // Media Session is a progressive enhancement.
     }
   }
 
+  clearMediaSession() {
+    if (!('mediaSession' in navigator)) return
+    try {
+      navigator.mediaSession.metadata = null
+      navigator.mediaSession.playbackState = 'none'
+      if (typeof navigator.mediaSession.setPositionState === 'function') {
+        navigator.mediaSession.setPositionState()
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   updateMediaSessionState() {
     if (!('mediaSession' in navigator)) return
     try {
-      navigator.mediaSession.playbackState = this.playing ? 'playing' : 'paused'
+      navigator.mediaSession.playbackState = this.current ? (this.playing ? 'playing' : 'paused') : 'none'
     } catch {
       // ignore
+    }
+    this.updateMediaSessionPosition()
+  }
+
+  /** Keep the lockscreen/OS progress bar in sync with the audio element. */
+  updateMediaSessionPosition(forcedTime) {
+    if (!('mediaSession' in navigator) || !this.current) return
+    const session = navigator.mediaSession
+    if (typeof session.setPositionState !== 'function') return
+    const duration = this.duration()
+    if (!Number.isFinite(duration) || duration <= 0) return
+    let position = forcedTime !== undefined ? Number(forcedTime) : Number(this.audio.currentTime) || 0
+    if (!Number.isFinite(position) || position < 0) position = 0
+    position = Math.min(position, duration)
+    try {
+      session.setPositionState({
+        duration,
+        playbackRate: Number(this.audio.playbackRate) || 1,
+        position,
+      })
+    } catch {
+      // ignore invalid state (for example while the media is being replaced)
     }
   }
 

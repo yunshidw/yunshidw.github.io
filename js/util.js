@@ -1,6 +1,6 @@
 /** Shared browser helpers for 云拾. */
 
-export const APP_VERSION = '1.1.0'
+export const APP_VERSION = '1.2.0'
 
 export const QUALITIES = [
   { id: 'standard', label: '标准', format: 'MP3', detail: '约 128 kbps', tier: '免费' },
