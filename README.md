@@ -1,5 +1,7 @@
 [README.md](https://github.com/user-attachments/files/36433712/README.md)
-# yunshidw.github.io# 云拾 · 网易云音乐搜索与下载 PWA
+# 云拾 · 网易云音乐搜索与下载 PWA
+
+点击访问[云拾 · 网易云音乐搜索与下载 PWA](https://yunshidw.github.io/)
 
 `pwa/` 是一个可以直接部署到 HTTPS 静态托管的独立 PWA 包：搜索并解析网易云音乐的单曲、歌单、专辑与艺人，选择音质批量下载，把封面、歌词和曲目信息写入音频文件，也可以只保存歌词与封面。
 
